@@ -12,6 +12,10 @@ const { collectVulns } = require('./lib/vulns');
 const { clusterNews } = require('./lib/cluster');
 const { collectHealthcare } = require('./lib/healthcare');
 const { collectNews } = require('./lib/news');
+const alerts = require('./lib/alerts');
+const digest = require('./lib/digest');
+const teams = require('./lib/teams');
+const store = require('./lib/store');
 
 const pkg = require('./package.json');
 const changelog = require('./lib/changelog');
@@ -30,6 +34,7 @@ async function refreshServices() {
   services.refreshing = true;
   try {
     services = { ...(await collectServices()), updatedAt: new Date().toISOString(), refreshing: false };
+    checkAlerts();
     const bad = services.services.filter((s) => s.status !== 'ok').length;
     console.log(`[${services.updatedAt}] services: ${bad}/${services.services.length} with issues`);
   } catch (err) {
@@ -46,6 +51,7 @@ async function refreshVulns() {
   vulns.refreshing = true;
   try {
     vulns = { ...(await collectVulns()), updatedAt: new Date().toISOString(), refreshing: false };
+    checkAlerts();
     console.log(`[${vulns.updatedAt}] vulnerabilities: ${vulns.exploited.length} exploited, ${vulns.newCritical.length} new high/critical`);
   } catch (err) {
     vulns.refreshing = false;
@@ -60,6 +66,7 @@ async function refreshHealthcare() {
   health.refreshing = true;
   try {
     health = { ...(await collectHealthcare()), updatedAt: new Date().toISOString(), refreshing: false };
+    checkAlerts();
     const vendorHits = health.ransomware.filter((r) => r.vendor).length;
     console.log(`[${health.updatedAt}] healthcare: ${health.ransomware.length} ransomware posts (${vendorHits} vendor matches), ${health.breaches.length} HHS breaches, ${health.deviceAdvisories.length} device advisories, ${health.recalls.length} recalls`);
   } catch (err) {
@@ -125,6 +132,12 @@ async function refreshNews() {
 }
 
 const refresh = () => Promise.all([refreshIncidents(), refreshServices(), refreshNews()]);
+
+// Alerts (new events for your vendors -> site bell + Teams) and the morning digest.
+const allStates = () => ({ incidents: state, services, vulns, health, news });
+function checkAlerts() {
+  Promise.resolve().then(() => alerts.check(allStates())).catch((err) => console.error('alert check failed:', err));
+}
 
 async function refreshIncidents() {
   if (state.refreshing) return;
@@ -200,6 +213,9 @@ const server = http.createServer(async (req, res) => {
       sources: state.sources.filter((s) => s.kind === 'measured'),
       vulnerabilitySources: vulns.sources,
       healthcareSources: health.sources,
+      teamsConfigured: teams.configured(),
+      dataFile: store.FILE,
+      digest: { hour: digest.HOUR, timeZone: digest.TZ, lastSent: store.load().lastDigest },
     }, true);
   }
   if (url.pathname === '/api/version') {
@@ -210,6 +226,19 @@ const server = http.createServer(async (req, res) => {
     const vc = vulnCountsByService(30);
     const hc = healthAlertsByService();
     return sendJson(req, res, { ...services, services: services.services.map((s) => ({ ...s, ...(vc[s.id] ? { vulns: vc[s.id] } : {}), ...(hc[s.id] ? { health: hc[s.id] } : {}) })) });
+  }
+  if (url.pathname === '/api/alerts' && req.method === 'GET') {
+    return sendJson(req, res, { teamsConfigured: teams.configured(), digest: { hour: digest.HOUR, timeZone: digest.TZ, lastSent: store.load().lastDigest }, watching: [...alerts.watchSet()], alerts: alerts.recent(50) });
+  }
+  if (url.pathname === '/api/alerts/test' && req.method === 'POST') {
+    try { await alerts.sendTest(); return sendJson(req, res, { ok: true }); }
+    catch (err) { res.writeHead(400, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: err.message })); }
+  }
+  if (url.pathname === '/digest' || url.pathname === '/api/digest') {
+    const d = digest.build(allStates());
+    if (url.pathname === '/api/digest') return sendJson(req, res, d);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(digest.html(d));
   }
   if (url.pathname === '/api/news') {
     if (!news.updatedAt) await refreshNews();
@@ -245,4 +274,7 @@ server.listen(PORT, () => {
   setInterval(refresh, REFRESH_MIN * 60e3);
   setInterval(refreshVulns, VULN_REFRESH_MIN * 60e3);
   setInterval(refreshHealthcare, VULN_REFRESH_MIN * 60e3);
+  const digestCheck = () => digest.maybeSend(allStates).catch((err) => console.error('digest check failed:', err));
+  setTimeout(digestCheck, 90e3); // shortly after start (data loaded), then every 5 minutes
+  setInterval(digestCheck, 5 * 60e3);
 });

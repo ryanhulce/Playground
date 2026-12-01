@@ -48,6 +48,18 @@ How it works (`lib/cluster.js`):
 
 `CLUSTER_SIMILARITY` (default 0.3) controls how similar headlines must be to group. Higher is stricter.
 
+## Vendor advisories
+
+The Vulnerabilities tab includes a **Vendor advisories** section, read straight from the vendors and usually ahead of NVD and CISA:
+
+- **Cisco** PSIRT advisories (severity added from NVD where available)
+- **Fortinet** PSIRT advisories (CVSS from the advisory)
+- **Palo Alto Networks** security advisories (severity and score from Palo Alto)
+- **Ivanti** monthly security updates
+- **Microsoft** Patch Tuesday, one entry per month listing Microsoft's own Critical-rated and exploited CVEs. Click it to expand.
+
+F5 has no public advisory feed; its CVEs reach NVD the same day and appear under "not yet exploited". An advisory is flagged **Exploited** if any of its CVEs is on CISA's KEV list. `ADVISORY_DAYS` (default 30) sets the look-back.
+
 ## Measured internet outages
 
 Purple pins on the map are internet outages **measured** by network monitoring, not taken from headlines:
@@ -65,6 +77,33 @@ Purple pins on the map are internet outages **measured** by network monitoring, 
   ```
 
 Without a token, Cloudflare Radar shows as "off" in the map's Sources list and everything else works. `INTERNET_LOOKBACK_HOURS` (default 72) sets how far back to look.
+
+## Teams alerts and morning digest
+
+The site watches for new events about **your vendors** (the default "Your vendors" list on the Vulnerabilities tab, or `ALERT_VENDORS`) and shows them under the **🔔 bell** on every tab. With Teams connected it also posts them to a channel:
+
+- ⚠️ a vulnerability in your vendor's product is newly confirmed as exploited (CISA KEV)
+- 🔴 new critical (CVSS 9+) vulnerabilities, grouped per vendor ("F5: 12 new critical vulnerabilities")
+- 🛡️ a critical or exploited vendor advisory (Cisco, Fortinet, Palo Alto, Ivanti, Microsoft Patch Tuesday)
+- 🟥 a service on the Services board turns red (major outage), and ✅ when it recovers
+- 🚨 one of your vendors is listed on a ransomware leak site; 🩺 a CISA medical-device advisory; ⚠️ an FDA Class I recall
+
+New alerts from each check are batched into one Teams message. The site remembers what it has sent, so nothing repeats across restarts. The first time it runs it quietly records everything already present, so turning it on doesn't flood the channel.
+
+The **morning digest** is one message a day summarising the last 24 hours: services with problems, newly exploited and critical vulnerabilities for your vendors, critical vendor advisories, healthcare vendor alerts and ransomware volume, significant internet outages, and the top healthcare and IT news. You can view the same digest any time at `/digest`.
+
+**Set up (about 5 minutes):**
+1. In Teams, go to the channel you want, then **⋯ (More options) → Workflows**, and choose the template **"Send webhook alerts to a channel"** (it may be called "Post to a channel when a webhook request is received"). Confirm the team and channel, then copy the **URL** it gives you.
+2. In Azure, go to your Web App → **Settings → Environment variables → App settings** and add:
+   - `TEAMS_WEBHOOK_URL`: the URL from step 1 (treat it like a password: anyone with it can post to the channel)
+   - optional `DIGEST_TZ`: your time zone, e.g. `America/Chicago` (default `America/New_York`)
+   - optional `DIGEST_HOUR`: hour for the digest, 0–23 (default `7`)
+   - optional `ALERT_VENDORS`: your own vendor list, e.g. `cisco,f5,paloalto,microsoft,epic,vmware` (keys as on the Vulnerabilities tab)
+3. Click **Apply**, then **Confirm**. The app restarts.
+4. Open the site, click **🔔**, then **Send test message**. A confirmation card should appear in the channel.
+5. In Azure, check **Settings → Configuration → General settings → Always On** is **On**. Without it, Azure puts the app to sleep when nobody is visiting, and alerts and the digest stop. Always On needs the Basic plan or higher.
+
+What the site remembers is stored in `/home/data/outage-map/state.json` on Azure (persistent storage), or `./data/` locally (`DATA_DIR` overrides).
 
 ## News tab
 

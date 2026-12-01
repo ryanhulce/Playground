@@ -41,7 +41,13 @@
       <input id="search" type="search" placeholder="Filter headlines…" />
       <button id="refresh" title="Fetch fresh data now">↻</button>
     </div>
+    <button id="bell" type="button" title="Recent alerts" aria-haspopup="dialog" aria-expanded="false">🔔<span id="bell-count" hidden></span></button>
   </header>
+  <div id="alerts-panel" role="dialog" aria-label="Recent alerts" hidden>
+    <div class="wn-head"><b>🔔 Alerts</b><button id="alerts-close" type="button" aria-label="Close">×</button></div>
+    <div id="alerts-status" class="alerts-status"></div>
+    <div id="alerts-body"></div>
+  </div>
 
   <main id="view-map">
     <aside>
@@ -204,6 +210,7 @@
   <script src="/vulns.js"></script>
   <script src="/health.js"></script>
   <script src="/news.js"></script>
+  <script src="/alerts.js"></script>
   <script>
     fetch('/api/version').then((r) => r.json()).then((v) => {
       const fmt = (d) => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });

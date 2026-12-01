@@ -86,6 +86,38 @@
     </div>`;
   }
 
+  // Vendor advisories (Cisco, Fortinet, Palo Alto, Ivanti, Microsoft Patch Tuesday), same filters as the rest.
+  function advisoryList() {
+    const wl = watchlist();
+    const q = ui.search.value.trim().toLowerCase();
+    const minSev = +sevSel.value;
+    const sevOk = (a) => a.exploited || a.severity === 'CRITICAL' || (minSev < 9 && (a.severity === 'HIGH' || !a.severity));
+    return (vd.advisories || []).filter((a) =>
+      (vendorFilter ? a.vendorKey === vendorFilter : scope === 'all' || wl.has(a.vendorKey)) &&
+      (show !== 'exploited' || a.exploited) && sevOk(a) &&
+      (!q || `${a.vendor} ${a.id} ${a.title} ${a.summary} ${a.cves.join(' ')}`.toLowerCase().includes(q)));
+  }
+  function advRow(a) {
+    const key = `adv:${a.vendorKey}:${a.id}`;
+    const isOpen = open.has(key);
+    const sevCls = a.severity === 'CRITICAL' ? 'crit' : a.severity === 'HIGH' ? 'high' : 'low';
+    const sevTxt = a.score ? `${a.severity === 'CRITICAL' ? 'Critical' : a.severity === 'HIGH' ? 'High' : a.severity || ''} ${Number(a.score).toFixed(1)}` : (a.severity ? a.severity[0] + a.severity.slice(1).toLowerCase() : 'Severity not stated');
+    return `<div class="vrow adv ${isOpen ? 'open' : ''}" data-cve="${esc(key)}">
+      <div class="vrow-head">
+        <div class="vrow-main">
+          <div class="vrow-title">${daysAgo(a.published) <= 3 ? '<span class="vb new" style="margin:0 6px 0 0">NEW</span>' : ''}${esc(a.title)}</div>
+          <div class="vrow-meta">${esc(a.vendor)} · ${esc(a.vendorKey === 'microsoft' || /^https?:/.test(a.id) ? '' : a.id)}${a.vendorKey === 'microsoft' || /^https?:/.test(a.id) ? '' : ' · '}published ${ago(a.published)}${a.cves.length ? ` · ${a.cves.length} CVE${a.cves.length > 1 ? 's' : ''}` : ''} · <a href="${esc(a.link)}" target="_blank" rel="noopener">Advisory ↗</a></div>
+        </div>
+        <div class="vrow-badges">${a.exploited ? '<span class="vb crit" title="At least one of its CVEs is on CISA\'s Known Exploited Vulnerabilities list">Exploited</span>' : ''}<span class="vb ${sevCls}">${esc(sevTxt)}</span></div>
+      </div>
+      ${isOpen ? `<div class="vrow-detail">
+        ${a.summary ? `<p>${esc(a.summary)}</p>` : ''}
+        ${a.items ? `<ul class="adv-cves">${a.items.slice(0, 40).map((c) => `<li>${c.exploited ? '<span class="vb crit">Exploited</span> ' : ''}<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.cve)}</a> ${c.score ? `<span class="muted">CVSS ${c.score}</span>` : ''} · ${esc(c.title)}</li>`).join('')}${a.items.length > 40 ? `<li class="muted">…and ${a.items.length - 40} more on Microsoft's page</li>` : ''}</ul>`
+          : a.cves.length ? `<p class="small">${a.cves.slice(0, 20).map((c) => `<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c)}" target="_blank" rel="noopener">${esc(c)}</a>`).join(', ')}</p>` : ''}
+      </div>` : ''}
+    </div>`;
+  }
+
   function render() {
     if (!vd) return;
     if (!vd.updatedAt) {
@@ -109,6 +141,12 @@
     ui.main.innerHTML = `
       ${show === 'new' ? '' : `<h3 class="cat-title">Confirmed exploited · CISA KEV · ${scopeLabel}</h3>
       ${exploited.length ? exploited.map((v) => row(v, 'kev')).join('') : `<p class="muted pad">No exploited vulnerabilities from ${scopeLabel} were added in the last ${days} days.</p>`}`}
+      ${ui.ransom.checked ? '' : (() => {
+        const adv = advisoryList();
+        return `<h3 class="cat-title">Vendor advisories · direct from the vendor · last ${vd.advisoryDays || 30} days · ${scopeLabel}</h3>
+      <p class="muted small">Cisco, Fortinet, Palo Alto Networks, Ivanti and Microsoft (Patch Tuesday), usually ahead of NVD and CISA. F5 and others reach the list below via NVD the same day.</p>
+      ${adv.length ? adv.map(advRow).join('') : `<p class="muted pad">No ${show === 'exploited' ? 'exploited ' : ''}${sevLabel.toLowerCase()} vendor advisories from ${scopeLabel}.</p>`}`;
+      })()}
       ${ui.ransom.checked || show === 'exploited' ? '' : `
       <h3 class="cat-title">${sevLabel}, not yet known to be exploited · last ${newDays} days · ${scopeLabel}</h3>
       <p class="muted small">Newly published vulnerabilities, including ones NVD hasn't analysed yet (score marked *, from the vendor). Watch EPSS and CISA's assessment: "PoC" or a rising EPSS means exploitation may be close.</p>
