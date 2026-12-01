@@ -65,7 +65,7 @@
         <div class="vrow-head"><div class="vrow-main">
           <div class="vrow-title">${esc(r.victim)} ${r.domain && !r.victim.includes(r.domain) ? `<span class="muted small">${esc(r.domain)}</span>` : ''}</div>
           <div class="vrow-meta">posted ${ago(r.discovered)} · ${esc(r.country || '??')} · ${esc(r.sector || 'sector unknown')} · <a href="${esc(r.link)}" target="_blank" rel="noopener">details ↗</a></div>
-          ${r.description ? `<div class="vrow-desc">${esc(r.description)}</div>` : ''}
+          ${r.description ? `<div class="vrow-desc" title="${esc(r.description)}">${esc(r.description)}</div>` : ''}
         </div><div class="vrow-badges">${vendorBadge(r.vendor)}<span class="vb ransom" title="Ransomware group">${esc(r.group)}</span></div></div>
       </div>`).join('') || '<p class="muted pad">No matching posts in this period.</p>'}${rwL.more}
 

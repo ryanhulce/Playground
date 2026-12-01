@@ -66,6 +66,15 @@ Purple pins on the map are internet outages **measured** by network monitoring, 
 
 Without a token, Cloudflare Radar shows as "off" in the map's Sources list and everything else works. `INTERNET_LOOKBACK_HOURS` (default 72) sets how far back to look.
 
+## News tab
+
+Open **📰 News**, or go to `/#news`. Use the toggle to switch between:
+
+- **🏥 Healthcare:** hospital and health-system cyberattacks, EHR/IT outages and diversions, health-data breaches and health-IT vendor news.
+- **💻 IT & Security:** major outages (including Downdetector and ThousandEyes coverage), cloud and platform outages, exploited vulnerabilities, and ransomware and cyberattacks.
+
+Headlines about the same event are grouped, opinion and explainer pieces are filtered out, and stories about vendors on your Services board are flagged. The topic you choose is remembered.
+
 ## Healthcare tab
 
 Open **🏥 Healthcare**, or go to `/#health`. It refreshes hourly:
@@ -96,7 +105,9 @@ Open the **📊 Services** tab, or go to `/#services`, for a health board coveri
 
 - **Official status** where it can be read automatically: Apple System Status, the Azure status feed, AWS Health, Google Cloud and Workspace dashboards, Slack, and Statuspage sites (GitHub, Cloudflare, Zoom, Discord, OpenAI, Coinbase, Robinhood, Square, Epic Games, Roblox, …).
 - **News signals**: recent outage stories that mention the service, and any Downdetector report counts quoted in them ("Downdetector shows 12,000 reports").
-- Links to the official status page, Downdetector and the ThousandEyes outage map.
+- Links to the official status page, Downdetector (for consumer services) and the ThousandEyes outage map.
+
+Services that need attention (a problem, a vulnerability or a healthcare alert) are shown as full cards. Everything else is a compact chip; click one to open its details.
 
 Cards also show a 🛡 count of **security news** from the last 7 days (vulnerabilities, exploits, breaches). It's listed when you open the card and doesn't change the outage status, unless the story says the service itself is down. Planned maintenance and security advisories on official status pages don't count as problems either.
 

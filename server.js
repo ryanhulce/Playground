@@ -11,6 +11,7 @@ const { INTERNET_SOURCES, cloudflareDiagnostics } = require('./lib/internet');
 const { collectVulns } = require('./lib/vulns');
 const { clusterNews } = require('./lib/cluster');
 const { collectHealthcare } = require('./lib/healthcare');
+const { collectNews } = require('./lib/news');
 
 const pkg = require('./package.json');
 const changelog = require('./lib/changelog');
@@ -110,7 +111,20 @@ function vulnCountsByService(days = 30) {
   return counts;
 }
 
-const refresh = () => Promise.all([refreshIncidents(), refreshServices()]);
+let news = { updatedAt: null, refreshing: false, topics: {}, topicNames: {}, sources: [] };
+async function refreshNews() {
+  if (news.refreshing) return;
+  news.refreshing = true;
+  try {
+    news = { ...(await collectNews()), updatedAt: new Date().toISOString(), refreshing: false };
+    console.log(`[${news.updatedAt}] news: ${Object.entries(news.topics).map(([k, v]) => `${k} ${v.length}`).join(', ')}`);
+  } catch (err) {
+    news.refreshing = false;
+    console.error('news refresh failed:', err);
+  }
+}
+
+const refresh = () => Promise.all([refreshIncidents(), refreshServices(), refreshNews()]);
 
 async function refreshIncidents() {
   if (state.refreshing) return;
@@ -196,6 +210,10 @@ const server = http.createServer(async (req, res) => {
     const vc = vulnCountsByService(30);
     const hc = healthAlertsByService();
     return sendJson(req, res, { ...services, services: services.services.map((s) => ({ ...s, ...(vc[s.id] ? { vulns: vc[s.id] } : {}), ...(hc[s.id] ? { health: hc[s.id] } : {}) })) });
+  }
+  if (url.pathname === '/api/news') {
+    if (!news.updatedAt) await refreshNews();
+    return sendJson(req, res, news);
   }
   if (url.pathname === '/api/healthcare') {
     if (!health.updatedAt && !health.refreshing) refreshHealthcare();

@@ -18,6 +18,7 @@
       <a href="#services" data-tab="services">📊 Services</a>
       <a href="#vulns" data-tab="vulns">🛡 Vulnerabilities</a>
       <a href="#health" data-tab="health">🏥 Healthcare</a>
+      <a href="#news" data-tab="news">📰 News</a>
     </nav>
     <div class="stats map-only">
       <div class="stat"><b id="stat-hack">–</b><span>hacks &amp; attacks</span></div>
@@ -73,21 +74,6 @@
     </div>
     <div class="svc-body">
       <div class="svc-main" id="svc-main"><p class="muted pad">Loading service status…</p></div>
-      <aside class="svc-side">
-        <h2>Hospitals &amp; health systems</h2>
-        <p class="muted small">Recent cyberattacks, EHR/IT outages and diversions reported in the news.</p>
-        <ul class="feed" id="feed-hospitals"></ul>
-        <h2>Downdetector in the news</h2>
-        <p class="muted small">Recent stories citing Downdetector user reports. <a href="https://downdetector.com/" target="_blank" rel="noopener">Open Downdetector ↗</a></p>
-        <ul class="feed" id="feed-downdetector"></ul>
-        <h2>ThousandEyes in the news</h2>
-        <p class="muted small">Network-level outage analysis. <a href="https://www.thousandeyes.com/outages/" target="_blank" rel="noopener">Open ThousandEyes outage map ↗</a></p>
-        <ul class="feed" id="feed-thousandeyes"></ul>
-        <details>
-          <summary>Sources</summary>
-          <ul id="svc-sources" class="src-list"></ul>
-        </details>
-      </aside>
     </div>
   </section>
 
@@ -177,6 +163,24 @@
     </div>
   </section>
 
+  <section id="view-news" hidden>
+    <div class="svc-toolbar">
+      <div class="seg" id="news-topic">
+        <button data-topic="healthcare" class="on">🏥 Healthcare</button>
+        <button data-topic="it">💻 IT &amp; Security</button>
+      </div>
+      <div class="svc-summary" id="news-summary"></div>
+      <select id="news-range" title="Show stories reported within">
+        <option value="24">24 hours</option>
+        <option value="72" selected>3 days</option>
+        <option value="168">7 days</option>
+      </select>
+      <label class="check" title="Only stories about vendors on your Services board"><input type="checkbox" id="news-mine" /> Your vendors only</label>
+      <input id="news-search" type="search" placeholder="Search news…" style="width:180px" />
+    </div>
+    <div class="news-body"><div class="news-main" id="news-main"><p class="muted pad">Loading news…</p></div></div>
+  </section>
+
   <div class="legend map-only">
     <span><i class="dot hack"></i>Hack / cyberattack</span>
     <span><i class="dot outage"></i>Outage / site down</span>
@@ -199,6 +203,7 @@
   <script src="/services.js"></script>
   <script src="/vulns.js"></script>
   <script src="/health.js"></script>
+  <script src="/news.js"></script>
   <script>
     fetch('/api/version').then((r) => r.json()).then((v) => {
       const fmt = (d) => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });

@@ -7,7 +7,6 @@
     search: document.getElementById('svc-search'),
     cat: document.getElementById('svc-cat'),
     refresh: document.getElementById('svc-refresh'),
-    sources: document.getElementById('svc-sources'),
   };
   let sdata = null;
   let onlyIssues = false;
@@ -81,26 +80,29 @@
       <span class="chip"><i class="dot" style="background:var(--ok)"></i>${counts.ok} operational / no reports</span>
       <span class="chip muted">updated ${agoS(sdata.updatedAt)}</span>`;
 
+    // Services that need attention get a full card; the rest are compact chips (click to open).
+    const needsCard = (s) => s.status !== 'ok' || open.has(s.id) || s.vulns?.count || s.vulns?.critical ||
+      s.health?.ransomware?.length || s.health?.advisories || s.health?.recalls || s.health?.breaches || q;
     const order = { major: 0, minor: 1, ok: 2 };
-    svc.main.innerHTML = sdata.categories.map((cat) => {
-      const items = list.filter((s) => s.category === cat).sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name));
-      if (!items.length) return '';
-      return `<h3 class="cat-title">${escH(cat)}</h3><div class="grid">${items.map((s) => `
+    const card = (s) => `
         <div class="card ${badge(s).cls}" data-id="${s.id}">
           <div class="card-head"><span class="card-name">${escH(s.name)}</span><span class="badge ${badge(s).cls}">${badge(s).text}</span></div>
           <div class="card-sub">${subline(s)}</div>
           ${open.has(s.id) ? detail(s) : ''}
-        </div>`).join('')}</div>`;
-    }).join('') || '<p class="muted pad">No services match.</p>';
-
-    const feed = (items) => items.length
-      ? items.map((a) => `<li><a href="${escH(a.link)}" target="_blank" rel="noopener">${escH(a.title)}</a><div class="meta">${escH(a.source)} · ${agoS(a.published)}</div></li>`).join('')
-      : '<li class="muted">Nothing recent.</li>';
-    document.getElementById('feed-hospitals').innerHTML = feed(sdata.feeds.hospitals || []);
-    document.getElementById('feed-downdetector').innerHTML = feed(sdata.feeds.downdetector || []);
-    document.getElementById('feed-thousandeyes').innerHTML = feed(sdata.feeds.thousandeyes || []);
-    svc.sources.innerHTML = sdata.sources.slice().sort((a, b) => a.ok - b.ok || a.name.localeCompare(b.name))
-      .map((s) => `<li><span>${escH(s.name)}</span><span class="${s.ok ? 'muted' : 'bad'}" title="${escH(s.error || '')}">${s.ok ? `${s.count}` : 'failed'}</span></li>`).join('');
+        </div>`;
+    const chip = (s) => `<button class="svc-chip ${badge(s).cls}" data-id="${s.id}" title="${escH(badge(s).text)} · ${escH(subline(s).replace(/<[^>]+>/g, ''))}"><i></i>${escH(s.name.replace(/\s*\(.*\)$/, ''))}</button>`;
+    svc.main.innerHTML = (sdata.categories.map((cat) => {
+      const items = list.filter((s) => s.category === cat).sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name));
+      if (!items.length) return '';
+      const cards = items.filter(needsCard);
+      const chips = items.filter((s) => !needsCard(s));
+      return `<h3 class="cat-title">${escH(cat)}${chips.length ? ` <span class="cat-ok">· ${chips.length} with nothing reported</span>` : ''}</h3>
+        ${cards.length ? `<div class="grid">${cards.map(card).join('')}</div>` : ''}
+        ${chips.length ? `<div class="chips">${chips.map(chip).join('')}</div>` : ''}`;
+    }).join('') || '<p class="muted pad">No services match.</p>') + `
+      <details class="svc-sources"><summary>Sources</summary><ul class="src-list">${
+        sdata.sources.slice().sort((a, b) => a.ok - b.ok || a.name.localeCompare(b.name))
+          .map((s) => `<li><span>${escH(s.name)}</span><span class="${s.ok ? 'muted' : 'bad'}" title="${escH(s.error || '')}">${s.ok ? `${s.count}` : 'failed'}</span></li>`).join('')}</ul></details>`;
   }
 
   async function loadServices() {
@@ -121,6 +123,9 @@
 
   svc.main.addEventListener('click', (e) => {
     if (e.target.closest('a') || e.target.closest('.card-detail')) return;
+    const chipEl = e.target.closest('.svc-chip');
+    if (chipEl) { open.add(chipEl.dataset.id); renderServices(); return; }
+    if (e.target.closest('summary') || e.target.closest('.svc-sources')) return;
     const card = e.target.closest('.card');
     if (!card) return;
     open.has(card.dataset.id) ? open.delete(card.dataset.id) : open.add(card.dataset.id);
@@ -145,12 +150,13 @@
   let loaded = false;
   function showTab() {
     // #map, #services, #vulns (optionally #vulns?vendor=cisco)
-    const tab = location.hash.startsWith('#services') ? 'services' : location.hash.startsWith('#vulns') ? 'vulns' : location.hash.startsWith('#health') ? 'health' : 'map';
+    const tab = ['services', 'vulns', 'health', 'news'].find((t) => location.hash.startsWith(`#${t}`)) || 'map';
     document.body.classList.toggle('tab-services', tab !== 'map'); // hides the map-only header controls
     document.getElementById('view-map').hidden = tab !== 'map';
     document.getElementById('view-services').hidden = tab !== 'services';
     document.getElementById('view-vulns').hidden = tab !== 'vulns';
     document.getElementById('view-health').hidden = tab !== 'health';
+    document.getElementById('view-news').hidden = tab !== 'news';
     document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
     if (tab === 'map') setTimeout(() => map.invalidateSize(), 0);
     if (tab === 'services' && !loaded) { loaded = true; loadServices(); }
