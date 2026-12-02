@@ -65,13 +65,23 @@
     return { exploited: show === 'new' ? [] : exploited, critical };
   }
 
+  // Patch deadline as a countdown: "due in 3 days", "due today", "overdue by 9 days".
+  function dueLabel(ymd) {
+    // CISA's deadline applies to U.S. federal agencies; it's a benchmark, not your deadline.
+    const days = Math.ceil((Date.parse(`${ymd}T23:59:59Z`) - Date.now()) / 864e5);
+    if (days < 0) return { cls: 'overdue', text: `⏰ Past CISA deadline (${-days} day${days === -1 ? '' : 's'})` };
+    if (days === 0) return { cls: 'overdue', text: '⏰ CISA deadline today' };
+    if (days <= 7) return { cls: 'soon', text: `⏰ CISA deadline in ${days} day${days === 1 ? '' : 's'}` };
+    return { cls: '', text: `CISA deadline ${fmtDate(ymd)}` };
+  }
+
   function row(v, kind) {
     const isOpen = open.has(v.cve);
     const isNew = kind === 'kev' && daysAgo(v.dateAdded) <= 3;
-    const pastDue = kind === 'kev' && v.dueDate && daysAgo(v.dueDate) > 0;
+    const due = kind === 'kev' && v.dueDate ? dueLabel(v.dueDate) : null;
     const title = kind === 'kev' ? v.name : v.description.split(/(?<=\.)\s/)[0].slice(0, 140);
     const meta = kind === 'kev'
-      ? `${esc(v.vendor)} · ${esc(v.product)} · added ${ago(v.dateAdded)} · <span class="${pastDue ? 'due-past' : ''}" title="CISA's patch deadline for U.S. federal agencies">CISA deadline ${fmtDate(v.dueDate)}</span>`
+      ? `${esc(v.vendor)} · ${esc(v.product)} · added ${ago(v.dateAdded)} · <span class="due ${due.cls}" title="CISA's patch deadline for U.S. federal agencies: ${fmtDate(v.dueDate)}">${due.text}</span>`
       : `${esc(v.vendor)} · published ${ago(v.published)}`;
     return `<div class="vrow ${kind} ${isOpen ? 'open' : ''}" data-cve="${esc(v.cve)}">
       <div class="vrow-head">
@@ -161,19 +171,23 @@
       <p class="muted small pad">CISA catalog version ${esc(vd.kevCatalogVersion || '')} · checked ${ago(vd.updatedAt)}</p>`;
 
     // By-vendor counts (exploited, same period & ransomware filter, ignoring scope)
+    // In "Your vendors" mode only your vendors are listed; "All vendors" lists everyone.
     const counts = {};
+    const wl = watchlist();
     for (const v of vd.exploited) {
       if (daysAgo(v.dateAdded) >= days || (ui.ransom.checked && !v.ransomware)) continue;
+      if (scope !== 'all' && !wl.has(v.vendorKey)) continue;
       const k = v.vendorKey || `other:${v.vendor}`;
       counts[k] = (counts[k] || 0) + 1;
     }
-    const wl = watchlist();
-    ui.byVendor.innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, n]) => {
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 25);
+    const maxN = Math.max(1, ...entries.map(([, n]) => n));
+    ui.byVendor.innerHTML = entries.map(([k, n]) => {
       const known = !k.startsWith('other:');
       const name = known ? vendorName(k) : k.slice(6);
       return `<li class="${known ? 'clickable' : ''} ${vendorFilter === k ? 'on' : ''}" ${known ? `data-vendor="${esc(k)}"` : ''}>
-        <span>${known && wl.has(k) ? '★ ' : ''}${esc(name)}</span><span class="muted">${n}</span></li>`;
-    }).join('') || '<li class="muted">None in this period.</li>';
+        <span>${scope === 'all' && known && wl.has(k) ? '★ ' : ''}${esc(name)}</span><span class="muted">${n}</span><i class="bar" style="width:${Math.round((n / maxN) * 100)}%"></i></li>`;
+    }).join('') || `<li class="muted">${scope === 'all' ? 'None' : 'None of your vendors'} in this period.</li>`;
     ui.sources.innerHTML = vd.sources.map((s) => `<li><span>${esc(s.name)}</span><span class="${s.ok ? 'muted' : 'bad'}" title="${esc(s.error || '')}">${s.ok ? s.count : 'failed'}</span></li>`).join('');
   }
 

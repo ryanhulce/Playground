@@ -32,6 +32,17 @@ Then open http://localhost:3000. The first crawl takes about 10–20 seconds.
 
 Reports with no recognisable place are listed under "Global / location unknown" in the sidebar.
 
+## Situation bar
+
+A strip under the header on every tab sums up whether anything needs attention right now: **✅ All clear**, **👀 Worth watching** or **⛔ Action needed**. It's followed by clickable items such as a major outage on the Services board, a newly exploited vulnerability in one of your vendors, CISA patch deadlines in the next 7 days, new critical vulnerabilities, a vendor listed by a ransomware group, or ongoing internet outages. It refreshes every 2 minutes. `GET /api/situation` returns the same as JSON.
+
+## On phones
+
+On narrow screens:
+- the tabs move to a bar at the bottom;
+- each tab's filters are behind a **⚙ Filters** button;
+- the map fills the screen, and its news list is a panel you swipe or tap up (tapping a story lowers it and flies to the pin).
+
 ## Map view filtering
 
 When you zoom in or pan, the sidebar list and the counts at the top only include stories whose pins are in view. Stories without a location are hidden while zoomed in, with a note saying how many. **🌍 Reset** returns to the world view.

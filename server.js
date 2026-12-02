@@ -16,6 +16,7 @@ const alerts = require('./lib/alerts');
 const digest = require('./lib/digest');
 const teams = require('./lib/teams');
 const store = require('./lib/store');
+const { situation } = require('./lib/situation');
 
 const pkg = require('./package.json');
 const changelog = require('./lib/changelog');
@@ -226,6 +227,9 @@ const server = http.createServer(async (req, res) => {
     const vc = vulnCountsByService(30);
     const hc = healthAlertsByService();
     return sendJson(req, res, { ...services, services: services.services.map((s) => ({ ...s, ...(vc[s.id] ? { vulns: vc[s.id] } : {}), ...(hc[s.id] ? { health: hc[s.id] } : {}) })) });
+  }
+  if (url.pathname === '/api/situation') {
+    return sendJson(req, res, situation(allStates()));
   }
   if (url.pathname === '/api/alerts' && req.method === 'GET') {
     return sendJson(req, res, { teamsConfigured: teams.configured(), digest: { hour: digest.HOUR, timeZone: digest.TZ, lastSent: store.load().lastDigest }, watching: [...alerts.watchSet()], alerts: alerts.recent(50) });
