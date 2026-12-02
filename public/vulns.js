@@ -21,7 +21,14 @@
   const fmtDate = (d) => new Date(d.length === 10 ? d + 'T12:00:00Z' : d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 
   function watchlist() {
-    try { const saved = JSON.parse(localStorage.getItem(WL_KEY)); if (Array.isArray(saved)) return new Set(saved); } catch {}
+    try {
+      const saved = JSON.parse(localStorage.getItem(WL_KEY));
+      if (Array.isArray(saved)) {
+        // v2.6 split some vendors; carry old choices over to the new keys.
+        const RENAMED = { dellhpe: ['dell', 'hpe'], storage: ['purestorage', 'netapp'], cisco: ['cisco', 'ciscoucs'] };
+        return new Set(saved.flatMap((k) => RENAMED[k] || [k]));
+      }
+    } catch {}
     return new Set((vd?.vendors || []).filter((v) => v.watch).map((v) => v.key));
   }
   const vendorName = (key) => vd?.vendors.find((v) => v.key === key)?.name || key;

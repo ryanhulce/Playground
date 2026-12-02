@@ -140,9 +140,9 @@ The data refreshes every hour (`VULN_REFRESH_MINUTES`). `KEV_DAYS` (default 90, 
 
 ## Services tab
 
-Open the **📊 Services** tab, or go to `/#services`, for a health board covering about 60 services: Apple, Microsoft 365, Google, Meta, AWS, Azure, Google Cloud, major US banks and payment apps, healthcare vendors (EHR, PACS and imaging, clinical systems, payers, pharmacy and claims), network and security vendors (Infoblox, F5, Cisco, Palo Alto, Fortinet, Zscaler, Okta…), data center and IT ops vendors (VMware, Rubrik, Veeam, Nutanix, ServiceNow…), carriers and ISPs, streaming and gaming services. Each service card combines:
+Open the **📊 Services** tab, or go to `/#services`, for a health board covering about 120 services: Apple, Microsoft 365, Google, Meta, AWS, Azure, Google Cloud, major US banks and payment apps, healthcare vendors (EHR, PACS and imaging, clinical systems, payers, pharmacy and claims), network and security vendors (Infoblox, F5, Cisco, Palo Alto, Fortinet, Zscaler, Okta…), data center and IT ops vendors (VMware, Cisco Servers/UCS, Dell, HPE, Pure Storage, NetApp, Rubrik, Veeam, Nutanix, ServiceNow…), carriers and ISPs, streaming and gaming services. Each service card combines:
 
-- **Official status** where it can be read automatically: Apple System Status, the Azure status feed, AWS Health, Google Cloud and Workspace dashboards, Slack, and Statuspage sites (GitHub, Cloudflare, Zoom, Discord, OpenAI, Coinbase, Robinhood, Square, Epic Games, Roblox, …).
+- **Official status** where it can be read automatically: Apple System Status, the Azure status feed, AWS Health, Google Cloud and Workspace dashboards, Slack, and Statuspage sites (GitHub, Cloudflare, Zoom, Discord, OpenAI, Coinbase, Robinhood, Square, Epic Games, Roblox, Infoblox, F5, Duo, Palo Alto, Akamai, Rubrik, Cisco Intersight, HPE GreenLake Compute Ops, …).
 - **News signals**: recent outage stories that mention the service, and any Downdetector report counts quoted in them ("Downdetector shows 12,000 reports").
 - Links to the official status page, Downdetector (for consumer services) and the ThousandEyes outage map.
 
