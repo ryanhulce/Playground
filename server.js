@@ -182,7 +182,8 @@ async function refreshIncidents() {
   console.log(`[${state.updatedAt}] ${items.length} incidents (${news.length} headlines grouped into ${grouped.length}) from ${okCount}/${sources.length} sources in ${Date.now() - started}ms`);
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const gzCache = new Map(); // compressed static files
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 const PUBLIC = path.join(__dirname, 'public');
 
 // JSON responses, gzip-compressed when the browser accepts it (vulnerability data is ~2 MB raw).
@@ -265,7 +266,19 @@ const server = http.createServer(async (req, res) => {
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
+    const ext = path.extname(file);
+    const headers = { 'content-type': MIME[ext] || 'application/octet-stream' };
+    // Map boundary data rarely changes: let browsers cache it for a day.
+    if (file.includes(`${path.sep}vendor${path.sep}`)) headers['cache-control'] = 'public, max-age=86400';
+    // Compress text files (the world boundaries are ~750 KB raw); compressed copies are cached in memory.
+    if (/\.(json|js|css|html|svg)$/.test(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && buf.length > 1024) {
+      const key = `${file}:${buf.length}`;
+      let gz = gzCache.get(key);
+      if (!gz) { gz = zlib.gzipSync(buf); gzCache.set(key, gz); }
+      res.writeHead(200, { ...headers, 'content-encoding': 'gzip', vary: 'accept-encoding' });
+      return res.end(gz);
+    }
+    res.writeHead(200, headers);
     res.end(buf);
   });
 });

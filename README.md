@@ -43,6 +43,14 @@ On narrow screens:
 - each tab's filters are behind a **⚙ Filters** button;
 - the map fills the screen, and its news list is a panel you swipe or tap up (tapping a story lowers it and flies to the pin).
 
+## Map features
+
+- **Pulsing rings** mark places with a report in the last 6 hours (turned off if your device asks for reduced motion).
+- **Internet outages shade the whole country** (brighter when ongoing); click it for details. Places too small for the boundary data keep a dot.
+- **Replay:** the control at the bottom-left of the map plays (▶) or scrubs through the selected period (24 h, 3 days or 7 days). At each moment it shows what was being reported in the preceding 24 hours, and the news list and counts follow. Drag to the end to return to **Live**. Replay goes back as far as the news searches do, which is about 2–3 days.
+
+Country and state boundaries are from Natural Earth (public domain), bundled in `public/vendor/geo/` via `world-atlas` and `us-atlas`.
+
 ## Map view filtering
 
 When you zoom in or pan, the sidebar list and the counts at the top only include stories whose pins are in view. Stories without a location are hidden while zoomed in, with a note saying how many. **🌍 Reset** returns to the world view.
@@ -130,7 +138,7 @@ Headlines about the same event are grouped, opinion and explainer pieces are fil
 Open **🏥 Healthcare**, or go to `/#health`. It refreshes hourly:
 
 - **Ransomware leak-site posts** (ransomware.live): healthcare organisations that ransomware gangs claim to have attacked, usually days before the news. Victims in any sector that match your vendors are included and flagged. The side panel shows the most active groups.
-- **HHS breach reports**: the newest 100 breaches affecting 500+ people from the HHS Office for Civil Rights portal, filterable by state. HHS publishes them about 4–6 weeks after they're reported.
+- **HHS breach reports**: the newest 100 breaches affecting 500+ people from the HHS Office for Civil Rights portal, filterable by state. A **map by state** shades each state by number of reports or people affected; hover for details, click a state to filter the table. HHS publishes them about 4–6 weeks after they're reported.
 - **Medical-device security advisories**: CISA's ICSMA advisories, read from CISA's official CSAF repository on GitHub. Re-issued advisories show their update date.
 - **FDA**: Class I medical-device recalls (openFDA) and MedWatch safety alerts.
 - **⚠ Vendor alerts**: when a vendor on your Services board (Healthcare, Network & Security, Data Center & IT Ops or Cloud) appears in any of these sources. Those Services cards also show the alert.

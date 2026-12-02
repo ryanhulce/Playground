@@ -4,6 +4,7 @@
   const ui = { main: el('hc-main'), summary: el('hc-summary'), state: el('hc-state'), us: el('hc-us'), mine: el('hc-mine'), search: el('hc-search') };
   let hd = null;
   let rwDays = +(localStorage.getItem('hcRwDays') || 7);
+  let mapMetric = localStorage.getItem('hcMapMetric') || 'reports';
   const showAll = new Set();
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,6 +72,18 @@
 
       <h3 class="cat-title">HHS breach reports · 500+ people${state ? ` · ${esc(state)}` : ''}</h3>
       <p class="muted small">Newest ${hd.breaches.length} reports. HHS publishes them about 4–6 weeks after they're submitted (latest: ${hd.breaches[0] ? fmtDate(hd.breaches[0].date) : '–'}). <a href="https://ocrportal.hhs.gov/ocr/breach/breach_report.jsf" target="_blank" rel="noopener">HHS portal ↗</a></p>
+      <div class="statemap-wrap">
+        <div class="statemap-head">
+          <b>Breaches by state</b>
+          <div class="seg small-seg" id="hc-metric">
+            <button data-metric="reports" class="${mapMetric === 'reports' ? 'on' : ''}">Reports</button>
+            <button data-metric="people" class="${mapMetric === 'people' ? 'on' : ''}">People affected</button>
+          </div>
+          <span class="statemap-legend" id="hc-map-legend"></span>
+          <span class="muted small">${state ? `Showing ${esc(state)} · click it again to clear` : 'Click a state to filter the table'}</span>
+        </div>
+        <div id="hc-statemap-slot"></div>
+      </div>
       ${br.length ? `<table class="hc-table"><thead><tr><th>Organisation</th><th>State</th><th>Type</th><th class="r">People</th><th>Submitted</th><th>Breach</th><th>Where</th><th title="Business associate (vendor) involved">Vendor</th></tr></thead><tbody>
         ${brL.rows.map((b) => `<tr class="${b.vendor ? 'vendor-row' : ''}"><td>${esc(b.entity)} ${vendorBadge(b.vendor)}</td><td>${esc(b.state || '')}</td><td>${esc((b.entityType || '').replace('Healthcare ', ''))}</td>
           <td class="r">${num(b.individuals)}</td><td>${fmtDate(b.date)}</td><td>${esc(b.breachType || '')}</td><td>${esc(b.location || '')}</td><td>${b.businessAssociate ? 'Yes' : ''}</td></tr>`).join('')}
@@ -97,6 +110,17 @@
       <h3 class="cat-title">FDA MedWatch safety alerts</h3>
       <ul class="feed">${faL.rows.map((a) => `<li class="${a.vendor ? 'vendor-row' : ''}"><a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.title)}</a> ${vendorBadge(a.vendor)}<div class="meta">${fmtDate(a.date)}</div></li>`).join('') || '<li class="muted">No matching alerts.</li>'}</ul>${faL.more}
       <p class="muted small pad">Checked ${ago(hd.updatedAt)}.</p>`;
+
+    // ---- state map (search / vendor filters apply, the state filter doesn't) ----
+    const slot = document.getElementById('hc-statemap-slot');
+    if (slot && window.StateMap) {
+      const forMap = hd.breaches.filter((b) => matches(`${b.entity} ${b.state} ${b.breachType}`, b.vendor));
+      window.StateMap.mount(slot, forMap, {
+        metric: mapMetric,
+        selected: state,
+        onPick: (abbr) => { ui.state.value = [...ui.state.options].some((o) => o.value === abbr) ? abbr : ''; localStorage.setItem('hcState', ui.state.value); render(); },
+      }).then((legend) => { const l = document.getElementById('hc-map-legend'); if (l) l.innerHTML = legend; }).catch(() => {});
+    }
 
     // ---- side panel ----
     const alerts = [
@@ -143,6 +167,8 @@
     if (e.target.id === 'hc-rwdays') { rwDays = +e.target.value; localStorage.setItem('hcRwDays', rwDays); render(); }
   });
   ui.main.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-metric]');
+    if (m) { mapMetric = m.dataset.metric; localStorage.setItem('hcMapMetric', mapMetric); render(); return; }
     const b = e.target.closest('[data-more]');
     if (b) { showAll.add(b.dataset.more); render(); }
   });

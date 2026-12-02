@@ -193,7 +193,8 @@
   <div class="legend map-only">
     <span><i class="dot hack"></i>Hack / cyberattack</span>
     <span><i class="dot outage"></i>Outage / site down</span>
-    <span><i class="dot internet"></i>Internet outage (measured)</span>
+    <span><i class="dot internet"></i>Internet outage (country shaded)</span>
+    <span><i class="dot pulse-dot"></i>New in last 6 h</span>
     <span class="muted">Thick ring = ongoing</span>
     <span class="muted">Circle size = number of incidents</span>
   </div>
@@ -208,6 +209,8 @@
   </div>
 
   <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/vendor/geo/topojson-client.min.js"></script>
+  <script src="/statemap.js"></script>
   <script src="/app.js"></script>
   <script src="/services.js"></script>
   <script src="/vulns.js"></script>
