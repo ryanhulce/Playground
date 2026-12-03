@@ -1,7 +1,7 @@
 {
   "name": "outage-hack-map",
-  "version": "2.8.0",
-  "releaseDate": "2026-12-02",
+  "version": "2.8.1",
+  "releaseDate": "2026-12-03",
   "description": "Scours news feeds and status pages for hacks and website outages, and plots them on a world map.",
   "main": "server.js",
   "scripts": {

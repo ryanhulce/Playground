@@ -9,7 +9,7 @@
     refresh: document.getElementById('svc-refresh'),
   };
   let sdata = null;
-  let onlyIssues = false;
+  let onlyIssues = true; // default view: only services with problems
   const open = new Set();
 
   const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -99,7 +99,7 @@
       return `<h3 class="cat-title">${escH(cat)}${chips.length ? ` <span class="cat-ok">· ${chips.length} with nothing reported</span>` : ''}</h3>
         ${cards.length ? `<div class="grid">${cards.map(card).join('')}</div>` : ''}
         ${chips.length ? `<div class="chips">${chips.map(chip).join('')}</div>` : ''}`;
-    }).join('') || '<p class="muted pad">No services match.</p>') + `
+    }).join('') || (onlyIssues && !q ? '<p class="muted pad">✅ No services are reporting issues right now. Choose <b>All</b> to see every service.</p>' : '<p class="muted pad">No services match.</p>')) + `
       <details class="svc-sources"><summary>Sources</summary><ul class="src-list">${
         sdata.sources.slice().sort((a, b) => a.ok - b.ok || a.name.localeCompare(b.name))
           .map((s) => `<li><span>${escH(s.name)}</span><span class="${s.ok ? 'muted' : 'bad'}" title="${escH(s.error || '')}">${s.ok ? `${s.count}` : 'failed'}</span></li>`).join('')}</ul></details>`;
